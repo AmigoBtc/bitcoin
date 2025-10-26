@@ -1,10 +1,10 @@
 # Security Policy
-
+about.blank
 ## Supported Versions
-
+about.blank
 See our website for versions of Bitcoin Core that are currently supported with
 security updates: https://bitcoincore.org/en/lifecycle/#schedule
-
+same
 ## Reporting a Vulnerability
 
 To report security issues send an email to security@bitcoincore.org (not for support).
