@@ -3,7 +3,7 @@
     <name>AddressBookPage</name>
     <message>
         <source>Right-click to edit address or label</source>
-        <translation type="unfinished">დააჭირეთ მარჯვენა ღილაკს მისამართის ან ლეიბლის ჩასასწორებლად</translation>
+        <translation type="unfinished">დააჭირეთ მარჯვენა ღილაკს მისამართის ან ნიშნულის ჩასასწორებლად</translation>
     </message>
     <message>
         <source>Create a new address</source>
@@ -12,10 +12,6 @@
     <message>
         <source>&amp;New</source>
         <translation type="unfinished">&amp;ახალი</translation>
-    </message>
-    <message>
-        <source>Copy the currently selected address to the system clipboard</source>
-        <translation type="unfinished">მონიშნული მისამართის კოპირება სისტემის მეხსიერების ბუფერში</translation>
     </message>
     <message>
         <source>&amp;Copy</source>
@@ -58,16 +54,8 @@
         <translation type="unfinished">&amp;არჩევა</translation>
     </message>
     <message>
-        <source>Sending addresses</source>
-        <translation type="unfinished">გასაგზავნი მისამართები</translation>
-    </message>
-    <message>
-        <source>Receiving addresses</source>
-        <translation type="unfinished">მიმღები მისამართები</translation>
-    </message>
-    <message>
         <source>These are your Bitcoin addresses for sending payments. Always check the amount and the receiving address before sending coins.</source>
-        <translation type="unfinished">ეს არის თქვენი ბიტკოინ-მისამართები გადარიცხვებისათვის. აუცილებლად შეამოწმეთ მითითებული თანხა და მიმღები მისამართი კოინების გადარიცხვამდე.</translation>
+        <translation type="unfinished">ეს არის თქვენი ბიტკოინ-მისამართები გადარიცხვებისათვის. კოინების გადარიცხვამდე აუცილებლად შეამოწმეთ მითითებული თანხა და მიმღები მისამართი.</translation>
     </message>
     <message>
         <source>These are your Bitcoin addresses for receiving payments. Use the 'Create new receiving address' button in the receive tab to create new addresses.
@@ -100,6 +88,14 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <source>There was an error trying to save the address list to %1. Please try again.</source>
         <extracomment>An error message. %1 is a stand-in argument for the name of the file we attempted to save to.</extracomment>
         <translation type="unfinished">მისამართების სიის %1 შენახვა ვერ მოხერხდა. თავიდან სცადეთ.</translation>
+    </message>
+    <message>
+        <source>Sending addresses - %1</source>
+        <translation type="unfinished">გასაგზავნი მისამართები - %1</translation>
+    </message>
+    <message>
+        <source>Receiving addresses - %1</source>
+        <translation type="unfinished">მიმღები მისამართები - %1</translation>
     </message>
     <message>
         <source>Exporting Failed</source>
@@ -184,6 +180,14 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">შეიყვანეთ ძველი საიდუმლო ფრაზა და ახალი საიდუმლო ფრაზა საფულისთვის</translation>
     </message>
     <message>
+        <source>Continue</source>
+        <translation type="unfinished">გაგრძელება</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation type="unfinished">უკან დაბრუნება</translation>
+    </message>
+    <message>
         <source>Remember that encrypting your wallet cannot fully protect your bitcoins from being stolen by malware infecting your computer.</source>
         <translation type="unfinished">გახსოვდეთ, რომ თქვენი საფულის დაშიფვრა ვერ უზრუნველყოფს სრულად დაიცვას თქვენი ბიტკოინების მოპარვა კომპიუტერში მავნე პროგრამებით.</translation>
     </message>
@@ -226,6 +230,10 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Wallet passphrase was successfully changed.</source>
         <translation type="unfinished">საფულის ფრაზა-პაროლი შეცვლილია.</translation>
+    </message>
+    <message>
+        <source>Passphrase change failed</source>
+        <translation type="unfinished">კოდური სიტყვა ვერ შეიცვალა</translation>
     </message>
     <message>
         <source>Warning: The Caps Lock key is on!</source>
@@ -376,7 +384,11 @@ Signing is only possible with addresses of the type 'legacy'.</source>
             <numerusform />
         </translation>
     </message>
-    </context>
+    <message>
+        <source>default wallet</source>
+        <translation type="unfinished">ნაგულისხმევი საფულე</translation>
+    </message>
+</context>
 <context>
     <name>BitcoinGUI</name>
     <message>
@@ -439,6 +451,10 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <source>Network activity disabled.</source>
         <extracomment>A substring of the tooltip.</extracomment>
         <translation type="unfinished">ქსელური აქტივობა გათიშულია.</translation>
+    </message>
+    <message>
+        <source>Proxy is &lt;b&gt;enabled&lt;/b&gt;: %1</source>
+        <translation type="unfinished">მარიონეტული &lt;b&gt;ჩართულია&lt;/b&gt; :%1</translation>
     </message>
     <message>
         <source>Send coins to a Bitcoin address</source>
@@ -650,8 +666,8 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">ყველა საფულის დახურვა</translation>
     </message>
     <message>
-        <source>default wallet</source>
-        <translation type="unfinished">ნაგულისხმევი საფულე</translation>
+        <source>Show the %1 help message to get a list with possible Bitcoin command-line options</source>
+        <translation type="unfinished">აჩვენეთ %1 დახმარების წერილი, რომ მიიღოთ სია Bitcoin– ის ბრძანების შესაძლო ვარიანტებთან ერთად</translation>
     </message>
     <message>
         <source>No wallets available</source>
@@ -666,6 +682,11 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <source>Load Wallet Backup</source>
         <extracomment>The title for Restore Wallet File Windows</extracomment>
         <translation type="unfinished">საფულის სარეზერვოს ჩატვირთვა</translation>
+    </message>
+    <message>
+        <source>Restore Wallet</source>
+        <extracomment>Title of pop-up window shown when the user is attempting to restore a wallet.</extracomment>
+        <translation type="unfinished">საფულის აღდგენა</translation>
     </message>
     <message>
         <source>Wallet Name</source>
@@ -691,6 +712,10 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>&amp;Hide</source>
         <translation type="unfinished">&amp;დამალვა</translation>
+    </message>
+    <message>
+        <source>S&amp;how</source>
+        <translation type="unfinished">ჩ&amp;ვენება</translation>
     </message>
     <message numerus="yes">
         <source>%n active connection(s) to Bitcoin network.</source>
@@ -775,7 +800,18 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <source>Wallet is &lt;b&gt;encrypted&lt;/b&gt; and currently &lt;b&gt;locked&lt;/b&gt;</source>
         <translation type="unfinished">საფულე &lt;b&gt;დაშიფრულია&lt;/b&gt; და ამჟამად &lt;b&gt;დაბლოკილია&lt;/b&gt;</translation>
     </message>
-    </context>
+    <message>
+        <source>Original message:</source>
+        <translation type="unfinished">თავდაპირველი/ორიგინალი გზავნილი:</translation>
+    </message>
+</context>
+<context>
+    <name>UnitDisplayStatusBarControl</name>
+    <message>
+        <source>Unit to show amounts in. Click to select another unit.</source>
+        <translation type="unfinished">ერთეული რაოდენობათა საჩვენებლად. ერთეულის შესაცვლელად დააჭირეთ.</translation>
+    </message>
+</context>
 <context>
     <name>CoinControlDialog</name>
     <message>
@@ -797,10 +833,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Fee:</source>
         <translation type="unfinished">საკომისიო:</translation>
-    </message>
-    <message>
-        <source>Dust:</source>
-        <translation type="unfinished">მტვერი:</translation>
     </message>
     <message>
         <source>After Fee:</source>
@@ -825,6 +857,10 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Amount</source>
         <translation type="unfinished">თანხა</translation>
+    </message>
+    <message>
+        <source>Received with label</source>
+        <translation type="unfinished">ლეიბლით მიღება</translation>
     </message>
     <message>
         <source>Received with address</source>
@@ -887,14 +923,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">(%1 დაბლოკილია)</translation>
     </message>
     <message>
-        <source>yes</source>
-        <translation type="unfinished">დიახ</translation>
-    </message>
-    <message>
-        <source>no</source>
-        <translation type="unfinished">არა</translation>
-    </message>
-    <message>
         <source>(no label)</source>
         <translation type="unfinished">(ნიშნული არ არის)</translation>
     </message>
@@ -943,13 +971,17 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">საფულის გახსნა ვერ მოხერხდა</translation>
     </message>
     <message>
-        <source>default wallet</source>
-        <translation type="unfinished">ნაგულისხმევი საფულე</translation>
-    </message>
-    <message>
         <source>Open Wallet</source>
         <extracomment>Title of window indicating the progress of opening of a wallet.</extracomment>
         <translation type="unfinished">ღია საფულე</translation>
+    </message>
+    </context>
+<context>
+    <name>RestoreWalletActivity</name>
+    <message>
+        <source>Restore Wallet</source>
+        <extracomment>Title of progress window which is displayed when wallets are being restored.</extracomment>
+        <translation type="unfinished">საფულის აღდგენა</translation>
     </message>
     </context>
 <context>
@@ -1065,52 +1097,33 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     </message>
 </context>
 <context>
+    <name>HelpMessageDialog</name>
+    <message>
+        <source>version</source>
+        <translation type="unfinished">ვერსია</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation type="unfinished">%1-ის შესახებ</translation>
+    </message>
+    <message>
+        <source>Command-line options</source>
+        <translation type="unfinished">კომანდების ზოლის ოპციები</translation>
+    </message>
+</context>
+<context>
+    <name>ShutdownWindow</name>
+    <message>
+        <source>%1 is shutting down…</source>
+        <translation type="unfinished"> დახურულია %1...</translation>
+    </message>
+    <message>
+        <source>Do not shut down the computer until this window disappears.</source>
+        <translation type="unfinished">არ გამორთოთ კომპიუტერი ამ ფანჯრის გაქრობამდე.</translation>
+    </message>
+</context>
+<context>
     <name>Intro</name>
-    <message numerus="yes">
-        <source>%n GB of space available</source>
-        <translation type="unfinished">
-            <numerusform />
-            <numerusform />
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>(of %n GB needed)</source>
-        <translation type="unfinished">
-            <numerusform />
-            <numerusform />
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>(%n GB needed for full chain)</source>
-        <translation type="unfinished">
-            <numerusform />
-            <numerusform />
-        </translation>
-    </message>
-    <message>
-        <source>At least %1 GB of data will be stored in this directory, and it will grow over time.</source>
-        <translation type="unfinished">სულ მცირე %1 GB მონაცემები შეინახება ამ დირექტორიაში და იგი დროთა განმავლობაში გაიზრდება.</translation>
-    </message>
-    <message>
-        <source>Approximately %1 GB of data will be stored in this directory.</source>
-        <translation type="unfinished">დაახლოებით %1 GB მონაცემები შეინახება ამ დირექტორიაში.</translation>
-    </message>
-    <message numerus="yes">
-        <source>(sufficient to restore backups %n day(s) old)</source>
-        <extracomment>Explanatory text on the capability of the current prune target.</extracomment>
-        <translation type="unfinished">
-            <numerusform>(საკმარისია %n დღე(ები) ძველი მარქაფების აღსადგენად)</numerusform>
-            <numerusform>(საკმარისია %n დღე(ები) ძველი მარქაფების აღსადგენად)</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Error: Specified data directory "%1" cannot be created.</source>
-        <translation type="unfinished">შეცდომა: მითითებულ მონაცემთა დირექტორია „%1“ არ არის შექმნილი.</translation>
-    </message>
-    <message>
-        <source>Error</source>
-        <translation type="unfinished">შეცდომა</translation>
-    </message>
     <message>
         <source>Welcome</source>
         <translation type="unfinished">მოგესალმებით</translation>
@@ -1135,31 +1148,58 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <source>Use a custom data directory:</source>
         <translation type="unfinished">მითითებული კატალოგის გამოყენება:</translation>
     </message>
-</context>
-<context>
-    <name>HelpMessageDialog</name>
-    <message>
-        <source>version</source>
-        <translation type="unfinished">ვერსია</translation>
+    <message numerus="yes">
+        <source>%n GB of space available</source>
+        <translation type="unfinished">
+            <numerusform />
+            <numerusform />
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>(of %n GB needed)</source>
+        <translation type="unfinished">
+            <numerusform />
+            <numerusform />
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>(%n GB needed for full chain)</source>
+        <translation type="unfinished">
+            <numerusform />
+            <numerusform />
+        </translation>
     </message>
     <message>
-        <source>About %1</source>
-        <translation type="unfinished">%1-ის შესახებ</translation>
+        <source>Choose data directory</source>
+        <translation type="unfinished">აირჩიეთ მონაცემთა დირექტორია</translation>
     </message>
     <message>
-        <source>Command-line options</source>
-        <translation type="unfinished">კომანდების ზოლის ოპციები</translation>
-    </message>
-</context>
-<context>
-    <name>ShutdownWindow</name>
-    <message>
-        <source>%1 is shutting down…</source>
-        <translation type="unfinished"> დახურულია %1...</translation>
+        <source>At least %1 GB of data will be stored in this directory, and it will grow over time.</source>
+        <translation type="unfinished">სულ მცირე %1 GB მონაცემები შეინახება ამ დირექტორიაში და იგი დროთა განმავლობაში გაიზრდება.</translation>
     </message>
     <message>
-        <source>Do not shut down the computer until this window disappears.</source>
-        <translation type="unfinished">არ გამორთოთ კომპიუტერი ამ ფანჯრის გაქრობამდე.</translation>
+        <source>Approximately %1 GB of data will be stored in this directory.</source>
+        <translation type="unfinished">დაახლოებით %1 GB მონაცემები შეინახება ამ დირექტორიაში.</translation>
+    </message>
+    <message numerus="yes">
+        <source>(sufficient to restore backups %n day(s) old)</source>
+        <extracomment>Explanatory text on the capability of the current prune target.</extracomment>
+        <translation type="unfinished">
+            <numerusform>(საკმარისია %n დღე(ები) ძველი მარქაფების აღსადგენად)</numerusform>
+            <numerusform>(საკმარისია %n დღე(ები) ძველი მარქაფების აღსადგენად)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The wallet will also be stored in this directory.</source>
+        <translation type="unfinished">საფულე ასევე შეინახება ამ დირექტორიაში.</translation>
+    </message>
+    <message>
+        <source>Error: Specified data directory "%1" cannot be created.</source>
+        <translation type="unfinished">შეცდომა: მითითებულ მონაცემთა დირექტორია „%1“ არ არის შექმნილი.</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation type="unfinished">შეცდომა</translation>
     </message>
 </context>
 <context>
@@ -1228,6 +1268,10 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">&amp;მთავარი</translation>
     </message>
     <message>
+        <source>Automatically start %1 after logging in to the system.</source>
+        <translation type="unfinished">ავტომატურად დაიწყება %1 სისტემაში შესვლის შემდეგ.</translation>
+    </message>
+    <message>
         <source>Size of &amp;database cache</source>
         <translation type="unfinished">მონაცემთა ბაზის კეშის სი&amp;დიდე</translation>
     </message>
@@ -1262,14 +1306,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>If you disable the spending of unconfirmed change, the change from a transaction cannot be used until that transaction has at least one confirmation. This also affects how your balance is computed.</source>
         <translation type="unfinished">დაუდასტურებელი ხურდის გამოყენების აკრძალვის შემდეგ მათი გამოყენება შეუძლებელი იქნება, სანამ ტრანსაქციას არ ექნება ერთი დასტური მაინც. ეს აისახება თქვენი ნაშთის დათვლაზეც.</translation>
-    </message>
-    <message>
-        <source>Automatically open the Bitcoin client port on the router. This only works when your router supports UPnP and it is enabled.</source>
-        <translation type="unfinished">როუტერში Bitcoin-კლიენტის პორტის ავტომატური გახსნა. მუშაობს, თუ თქვენს როუტერს ჩართული აქვს UPnP.</translation>
-    </message>
-    <message>
-        <source>Map port using &amp;UPnP</source>
-        <translation type="unfinished">პორტის გადამისამართება &amp;UPnP-ით</translation>
     </message>
     <message>
         <source>Proxy &amp;IP:</source>
@@ -1378,10 +1414,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">ნაჩვენები ინფორმაცია შეიძლება მოძველებული იყოს. თქვენი საფულე ავტომატურად სინქრონიზდება Bitcoin-ის ქსელთან კავშირის დამყარების შემდეგ, ეს პროცესი ჯერ არ არის დასრულებული.</translation>
     </message>
     <message>
-        <source>Watch-only:</source>
-        <translation type="unfinished">მხოლოდ საყურებლად:</translation>
-    </message>
-    <message>
         <source>Available:</source>
         <translation type="unfinished">ხელმისაწვდომია:</translation>
     </message>
@@ -1416,14 +1448,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Your current total balance</source>
         <translation type="unfinished">თქვენი სრული მიმდინარე ბალანსი</translation>
-    </message>
-    <message>
-        <source>Your current balance in watch-only addresses</source>
-        <translation type="unfinished">თქვენი მიმდინარე ბალანსი მხოლოდ საყურებელ მისამართებში</translation>
-    </message>
-    <message>
-        <source>Spendable:</source>
-        <translation type="unfinished">ხარჯვადი:</translation>
     </message>
     <message>
         <source>Recent transactions</source>
@@ -1469,6 +1493,10 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">მეტი შენატანის ხელმოწერა ვერ მოხერხდა.</translation>
     </message>
     <message>
+        <source>Signed %1 inputs, but more signatures are still required.</source>
+        <translation type="unfinished">ხელმოწერილია %1 შენატანი, მაგრამ მაინც საჭიროა უფრო მეტი ხელმოწერები.</translation>
+    </message>
+    <message>
         <source>Unknown error processing transaction.</source>
         <translation type="unfinished">ტრანზაქციის დამუშავებისას მოხდა უცნობი შეცდომა.</translation>
     </message>
@@ -1496,6 +1524,10 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>PSBT saved to disk.</source>
         <translation type="unfinished">PSBT შენახულია დისკზე.</translation>
+    </message>
+    <message>
+        <source>own address</source>
+        <translation type="unfinished">საკუთარი მისამართი</translation>
     </message>
     <message>
         <source>Unable to calculate transaction fee or total transaction amount.</source>
@@ -1713,7 +1745,7 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Addresses Rate-Limited</source>
         <extracomment>Text title for the Addresses Rate-Limited field in the peer details area, which displays the total number of addresses received from this peer that were dropped (not processed) due to rate-limiting.</extracomment>
-        <translation type="unfinished">მისამართების შეფასება შეზღუდულია</translation>
+        <translation type="unfinished">მისამართების განაკვეთი შეზღუდულია</translation>
     </message>
     <message>
         <source>User Agent</source>
@@ -1815,7 +1847,7 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     </message>
     <message>
         <source>&amp;Unban</source>
-        <translation type="unfinished">&amp;ბანის მოხსნა</translation>
+        <translation type="unfinished">&amp;აკრძალვის მოხსნა</translation>
     </message>
     <message>
         <source>Network activity disabled</source>
@@ -2086,10 +2118,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">შეყვანები…</translation>
     </message>
     <message>
-        <source>Dust:</source>
-        <translation type="unfinished">მტვერი:</translation>
-    </message>
-    <message>
         <source>Choose…</source>
         <translation type="unfinished">აირჩიეთ…</translation>
     </message>
@@ -2293,10 +2321,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">ხელმოწერა</translation>
     </message>
     <message>
-        <source>Copy the current signature to the system clipboard</source>
-        <translation type="unfinished">მიმდინარე ხელმოწერის კოპირება კლიპბორდში</translation>
-    </message>
-    <message>
         <source>Sign the message to prove you own this Bitcoin address</source>
         <translation type="unfinished">მოაწერეთ ხელი იმის დასადასტურებლად, რომ ეს მისამართი თქვენია</translation>
     </message>
@@ -2339,10 +2363,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Please check the address and try again.</source>
         <translation type="unfinished">შეამოწმეთ მისამართი და სცადეთ ხელახლა.</translation>
-    </message>
-    <message>
-        <source>The entered address does not refer to a key.</source>
-        <translation type="unfinished">შეყვანილი მისამართი არ არის კავშირში გასაღებთან.</translation>
     </message>
     <message>
         <source>Wallet unlock was cancelled.</source>
@@ -2461,7 +2481,7 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     </message>
     <message>
         <source>Total debit</source>
-        <translation type="unfinished">სულ დებეტი</translation>
+        <translation type="unfinished">დებეტი სულ</translation>
     </message>
     <message>
         <source>Total credit</source>
@@ -2590,10 +2610,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">გაგზავნილია</translation>
     </message>
     <message>
-        <source>Payment to yourself</source>
-        <translation type="unfinished">გადახდილია საკუთარი თავისათვის</translation>
-    </message>
-    <message>
         <source>Mined</source>
         <translation type="unfinished">მოპოვებულია</translation>
     </message>
@@ -2657,10 +2673,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">გაგზავნილია</translation>
     </message>
     <message>
-        <source>To yourself</source>
-        <translation type="unfinished">საკუთარი თავისათვის</translation>
-    </message>
-    <message>
         <source>Mined</source>
         <translation type="unfinished">მოპოვებულია</translation>
     </message>
@@ -2690,7 +2702,7 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     </message>
     <message>
         <source>Copy transaction &amp;ID</source>
-        <translation type="unfinished">ტრანზაქციის დაკოპირება &amp; ID</translation>
+        <translation type="unfinished">ტრანზაქციის დაკოპირება &amp;ID</translation>
     </message>
     <message>
         <source>Copy &amp;raw transaction</source>
@@ -2733,10 +2745,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Confirmed</source>
         <translation type="unfinished">დადასტურებულია</translation>
-    </message>
-    <message>
-        <source>Watch-only</source>
-        <translation type="unfinished">მხოლოდ საყურებელი</translation>
     </message>
     <message>
         <source>Date</source>
@@ -2796,11 +2804,7 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <source>Send Coins</source>
         <translation type="unfinished">მონეტების გაგზავნა</translation>
     </message>
-    <message>
-        <source>default wallet</source>
-        <translation type="unfinished">ნაგულისხმევი საფულე</translation>
-    </message>
-</context>
+    </context>
 <context>
     <name>WalletView</name>
     <message>
@@ -2860,8 +2864,8 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">-maxmempool უნდა იყოს მინიმუმ %d MB</translation>
     </message>
     <message>
-        <source>A fatal internal error occurred, see debug.log for details</source>
-        <translation type="unfinished">მოხდა ფატალური შიდა შეცდომა. გამართვის დეტალებისთვის იხილეთ debug.log</translation>
+        <source>default wallet</source>
+        <translation type="unfinished">ნაგულისხმევი საფულე</translation>
     </message>
     <message>
         <source>Corrupted block database detected</source>
@@ -2870,10 +2874,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Disk space is too low!</source>
         <translation type="unfinished">დისკის სივრცე ძალიან დაბალია!</translation>
-    </message>
-    <message>
-        <source>Do you want to rebuild the block database now?</source>
-        <translation type="unfinished">გავუშვათ ბლოკთა ბაზის ხელახლა აგება ეხლა?</translation>
     </message>
     <message>
         <source>Done loading</source>
@@ -2886,10 +2886,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>Error initializing block database</source>
         <translation type="unfinished">ვერ ინიციალიზდება ბლოკების ბაზა</translation>
-    </message>
-    <message>
-        <source>Error initializing wallet database environment %s!</source>
-        <translation type="unfinished">ვერ ინიციალიზდება საფულის ბაზის გარემო %s!</translation>
     </message>
     <message>
         <source>Error loading %s</source>
@@ -2926,10 +2922,6 @@ Signing is only possible with addresses of the type 'legacy'.</source>
     <message>
         <source>No addresses available</source>
         <translation type="unfinished">არცერთი მისამართი არ არსებობს</translation>
-    </message>
-    <message>
-        <source>Not enough file descriptors available.</source>
-        <translation type="unfinished">არ არის საკმარისი ფაილ-დესკრიპტორები.</translation>
     </message>
     <message>
         <source>Signing transaction failed</source>
