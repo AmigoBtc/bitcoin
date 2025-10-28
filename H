@@ -1,0 +1,1042 @@
+* net: remove unnecessary casts in socket operations
+
+These methods in the Sock class wrap corresponding syscalls,
+accepting void* arguments and casting to char* internally, which is
+needed for Windows support and ignored on other platforms because
+the syscall itself accepts void*:
+
+Send()
+Recv()
+GetSockOpt()
+SetSockOpt()
+
+* cmake: Install `bitcoin` manpage
+
+* net: Do not apply whitelist permission to onion inbounds
+
+Tor inbound connections do not reveal the peer's actual network address.
+Therefore do not apply whitelist permissions to them.
+
+Co-authored-by: Vasil Dimov <vd@FreeBSD.org>
+
+* key: use static context for libsecp256k1 calls where applicable
+
+The dynamically created signing context for libsecp256k1 calls is only
+needed for functions that involve generator point multiplication with a
+secret key, i.e. different variants of public key creation and signing.
+The API docs hint to this by stating "not secp256k1_context_static" for
+the context parameter. In our case that applies to the following calls:
+- `secp256k1_ec_pubkey_create`
+- `secp256k1_keypair_create`
+- `secp256k1_ellswift_create`
+- `secp256k1_ecdsa_sign`
+- `secp256k1_ecdsa_sign_recoverable`
+- `secp256k1_schnorrsig_sign32`
+- `ec_seckey_export_der` (not a direct secp256k1 function, but calls
+  `secp256k1_ec_pubkey_create` inside)
+
+For all the other secp256k1 calls we can simply use the static context.
+
+* build, msvc: Update vcpkg manifest baseline
+
+This change updates the vcpkg manifest baseline from the "2025.03.19
+Release" to the "2025.08.27 Release", with the following package
+changes:
+ - boost: 1.87.0 --> 1.88.0
+ - qtbase: 6.8.2#1 -> 6.9.1
+ - qttools: 6.8.2 -> 6.9.1
+ - sqlite3: 3.49.1 --> 3.50.4
+
+* musig: Move synthetic xpub construction to its own function
+
+* init: add exe name to bitcoind, bitcoin-node -version output to be able to distinguish these in tests
+
+* test: add tool_bitcoin to test bitcoin wrapper behavior
+
+* bitcoin: Make wrapper not require -m
+
+Choose the right binary by default if an IPC option is specified
+
+* Squashed 'src/ipc/libmultiprocess/' changes from 13424cf2ecc1..47d79db8a552
+
+47d79db8a552 Merge bitcoin-core/libmultiprocess#201: bug: fix mptest hang, ProxyClient<Thread> deadlock in disconnect handler
+f15ae9c9b9fb Merge bitcoin-core/libmultiprocess#211: Add .gitignore
+4a269b21b8c8 bug: fix ProxyClient<Thread> deadlock if disconnected as IPC call is returning
+85df96482c49 Use try_emplace in SetThread instead of threads.find
+ca9b380ea91a Use std::optional in ConnThreads to allow shortening locks
+9b0799113557 doc: describe ThreadContext struct and synchronization requirements
+d60db601ed9b proxy-io.h: add Waiter::m_mutex thread safety annotations
+4e365b019a9f ci: Use -Wthread-safety not -Wthread-safety-analysis
+15d7bafbb001 Add .gitignore
+fe1cd8c76131 Merge bitcoin-core/libmultiprocess#208: ci: Test minimum cmake version in olddeps job
+b713a0b7bfbc Merge bitcoin-core/libmultiprocess#207: ci: output CMake version in CI script
+0f580397c913 ci: Test minimum cmake version in olddeps job
+d603dcc0eef0 ci: output CMake version in CI script
+
+git-subtree-dir: src/ipc/libmultiprocess
+git-subtree-split: 47d79db8a5528097b408e18f7b0bae11a6702d26
+
+* test: Avoid interface_ipc.py Duplicate ID errors
+
+This change should fix issue https://github.com/bitcoin/bitcoin/issues/33417
+reported by zaidmstrr. It's possible to reproduce the `mp/proxy.capnp:0:
+failed: Duplicate ID @0xcc316e3f71a040fb` error by installing libmultiprocess
+system-wide, or to one of the locations listed in the python test's `imports`
+list before the local libmultiprocess subtree, and then running the test.
+
+* system: add helper for fetching total system memory
+
+Added a minimal system helper to query total physical RAM on [Linux/macOS/Windows](https://stackoverflow.com/a/2513561) (on other platforms we just return an empty optional).
+
+The added test checks if the value is roughly correct by checking if the CI platforms are returning any value and if the value is at least 1 GiB and not more than 10 TiB.
+
+The max value is only validated on 64 bits, since it's not unreasonable for 32 bits to have max memory, but on 64 bits it's likely an error.
+
+https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/ns-sysinfoapi-memorystatusex
+> ullTotalPhys The amount of actual physical memory, in bytes.
+
+https://man7.org/linux/man-pages/man3/sysconf.3.html:
+> _SC_PHYS_PAGES The number of pages of physical memory. Note that it is possible for the product of this value and the value of _SC_PAGESIZE to overflow.
+> _SC_PAGESIZE Size of a page in bytes. Must not be less than 1.
+
+See https://godbolt.org/z/ec81Tjvrj for further details
+
+* coins: warn on oversized -dbcache
+
+Oversized allocations can cause out-of-memory errors or [heavy swapping](https://github.com/getumbrel/umbrel-os/issues/64#issuecomment-663637321), [grinding the system to a halt](https://x.com/murchandamus/status/1964432335849607224).
+
+`LogOversizedDbCache()` now emits a startup warning if the configured `-dbcache` exceeds a cap derived from system RAM, using the same parsing/clamping as cache sizing via CalculateDbCacheBytes(). This isn't meant as a recommended setting, rather a likely upper limit.
+
+Note that we're not modifying the set value, just issuing a warning.
+Also note that the 75% calculation is rounded for the last two numbers since we have to divide first before multiplying, otherwise we wouldn't stay inside size_t on 32-bit systems - and this was simpler than casting back and forth.
+
+We could have chosen the remaining free memory for the warning (e.g. warn if free memory is less than 1 GiB), but this is just a heuristic, we assumed that on systems with a lot of memory, other processes are also running, while memory constrained ones run only Core.
+
+If total RAM < 2 GiB, cap is `DEFAULT_DB_CACHE` (`450 MiB`), otherwise it's 75% of total RAM.
+The threshold is chosen to be close to values commonly used in [raspiblitz](https://github.com/raspiblitz/raspiblitz/blob/dev/home.admin/_provision.setup.sh#L98-L115) for common setups:
+
+| Total RAM | `dbcache` (MiB) | raspiblitz % | proposed cap (MiB) |
+|----------:|----------------:|-------------:|-------------------:|
+|     1 GiB |             512 |        50.0% |               450* |
+|     2 GiB |            1536 |        75.0% |               1536 |
+|     4 GiB |            2560 |        62.5% |               3072 |
+|     8 GiB |            4096 |        50.0% |               6144 |
+|    16 GiB |            4096 |        25.0% |              12288 |
+|    32 GiB |            4096 |        12.5% |              24576 |
+
+[Umbrel issues](https://github.com/getumbrel/umbrel-os/issues/64#issuecomment-663816367) also mention 75% being the upper limit.
+
+Starting `bitcoind` on an 8 GiB rpi4b with a dbcache of 7 GiB:
+> ./build/bin/bitcoind -dbcache=7000
+
+warns now as follows:
+```
+2025-09-07T17:24:29Z [warning] A 7000 MiB dbcache may be too large for a system memory of only 7800 MiB.
+2025-09-07T17:24:29Z Cache configuration:
+2025-09-07T17:24:29Z * Using 2.0 MiB for block index database
+2025-09-07T17:24:29Z * Using 8.0 MiB for chain state database
+2025-09-07T17:24:29Z * Using 6990.0 MiB for in-memory UTXO set (plus up to 286.1 MiB of unused mempool space)
+```
+
+Besides the [godbolt](https://godbolt.org/z/EPsaE3xTj) reproducers for the new total memory method, we also tested the warnings manually on:
+- [x] Apple M4 Max, macOS 15.6.1
+- [x] Intel Core i9-9900K, Ubuntu 24.04.2 LTS
+- [x] Raspberry Pi 4 Model B, Armbian Linux 6.12.22-current-bcm2711
+- [x] Intel Xeon x64, Windows 11 Home Version 24H2, OS Build 26100.4351
+
+Co-authored-by: stickies-v <stickies-v@protonmail.com>
+Co-authored-by: Hodlinator <172445034+hodlinator@users.noreply.github.com>
+Co-authored-by: w0xlt <woltx@protonmail.com>
+
+* rpc: addpeeraddress: throw on invalid IP
+
+Throw RPC_CLIENT_INVALID_IP_OR_SUBNET when LookupHost(addr, false) fails
+in addpeeraddress. This aligns with setban/addconnection and avoids the
+opaque {"success": false} result for input errors. The JSON {success,
+error?} object remains for addrman outcomes only. Update test to match.
+
+* log: reword `signature validations` to `script verification` in `assumevalid` log
+
+Even though not all script verification is turned off currently (e.g. we're still doing the cheaper sigop counts), this naming is more consistent with other usages.
+
+* test: don't throw from the destructor of DebugLogHelper
+
+Throwing an exception from the destructor of a class is a bad practice,
+avoid that and instead print the message to the standard error output
+and call `std::abort()`.
+
+* test: forbid copying of DebugLogHelper
+
+* fuzz: Reduce iterations in slow targets
+
+* rpc: Always return per-wtxid entries in submitpackage tx-results
+
+When submitpackage produced no per-transaction result for a member,
+the RPC previously set "error": "unevaluated" but then continued
+without inserting the entry into tx-results, making it impossible for
+callers to know which wtxids were unevaluated.
+
+Insert the placeholder result before continuing, update help text, and
+adjust functional tests to expect entries for all submitted wtxids.
+
+* build(windows): Remove lingering registry entries and shortcuts upon install
+
+Prior releases installed using these paths. Especially annoying was that the lingering registry entry for the uninstaller would show up as "Bitcoin Core (64-bit)" besides the current "Bitcoin Core" entry in the list of installed programs, and whichever was uninstalled last would fail to work as they would default to the same install directory.
+
+* test: add block 2016 to mock mainnet
+
+The next commit requires an additional mainnet block which changes the difficulty.
+
+Also fix a few minor mistakes in the test (suite):
+- rename the create_coinbase retarger_period argument to halving_period. Before bitcoin#31583 this was hardcoded for regtest where these values are the same.
+- drop unused fees argument from mine helper
+
+Finally the CPU miner instructions for generating the alternative mainnet chain are expanded.
+
+* rpc: fix getblock(header) returns target for tip
+
+A target field was added to the getblock and getblockheader RPC calls in bitcoin#31583, but it mistakingly always used the tip value.
+
+Because regtest does not have difficulty adjustment, a test is added for mainnet instead.
+
+* rpc/net: report per-peer last_inv_sequence
+
+* datacarrier: Undeprecate configuration option
+
+Reverts commit 0b4048c73385166144d0b3e76beb9a2ac4cc1eca
+
+* system: improve handling around GetTotalRAM()
+
+This patch achieves two things:
+1. Fix unused variable warning (https://github.com/bitcoin/bitcoin/pull/33333#discussion_r2362493046)
+2. Enable GetTotalRAM() on other platforms where it was tested to work.
+
+Co-authored-by: Hennadii Stepanov <32963518+hebasto@users.noreply.github.com>
+
+* test: split out `system_ram_tests` to signal when total ram cannot be determined
+
+when `GetTotalRAM` returns an `std::nullopt` now we're getting:
+```
+The following tests did not run:
+        106 - system_ram_tests (Skipped)
+```
+
+* doc: remove unrelated `bitcoin-wallet` binary from `libbitcoin_ipc` description
+
+`bitcoin-wallet` as-is is merely an offline wallet inspection tool
+(introduced more than 9 years ago in PR #13926) that doesn't have any
+relation with IPC/multiprocess, so remove it from the list of binaries
+that use `libbitcoin_ipc`.
+
+* test: validate behaviour of getpeerinfo last_inv_sequence and inv_to_send
+
+Co-Authored-By: MarcoFalke <*~=`'#}+{/-|&$^_@721217.xyz>
+
+* ci: link against -lstdc++ in native fuzz with msan job
+
+* depends: static libxcb_cursor
+
+Modern Ubuntu isn't shipping with this library installed by default.
+Staticly link it to remove the need for end-users to install it.
+
+Closes #33432.
+
+* net: use generic network key for addrcache
+
+The generic key can also be used in other places
+where behavior between different network identities should
+be uncorrelated to avoid fingerprinting.
+This also changes RANDOMIZER_ID - since it is not
+being persisted to disk, there are no compatibility issues.
+
+* cli: Allow arguments to be both strings and json
+
+* test: Remove convert_to_json_for_cli
+
+* miner: fix `addPackageTxs` unsigned integer overflow
+
+* ci: Turn centos config into alpine musl config
+
+* ci: remove 3rd party js from windows dll gha job
+
+We can use vswhere.exe directly to create a vs developer
+prompt and so can remove this third party dependency.
+
+Co-authored-by: David Gumberg <davidzgumberg@gmail.com>
+
+* contrib: fix using macdploy script without translations.
+
+QT translations are optional, but the script would error when
+'translations_dir' falls back to its default value NULL.
+
+This PR fixes it by moving the set-up of QT translations under
+the check for 'translations_dir' presence.
+
+* doc: rpc: fix case typo in `finalizepsbt` help (final_scriptwitness)
+
+* test: set par=2 in default config for functional test framework
+
+Depending on the host machine, a default `par` value can spawn up to 15 script verification threads for each node.
+Running the functional test suite with default `par` can exhaust file descriptors or hit other resource limits when many threads are spawned.
+These threads are mostly idle and the same code paths are executed with a value of `par=2`.
+Limit this to 2 for functional tests that do not override the default option.
+
+Co-authored-by: maflcko <6399679+maflcko@users.noreply.github.com>
+
+* ci: Reduce Alpine musl task to md runner size
+
+Per https://github.com/bitcoin/bitcoin/pull/33480#discussion_r2387381492
+
+* net: merge AlreadyConnectedToAddress() and FindNode(CNetAddr)
+
+`CConnman::AlreadyConnectedToAddress()` is the only caller of
+`CConnman::FindNode(CNetAddr)`, so merge the two in one function.
+
+The unit test that checked whether `AlreadyConnectedToAddress()` ignores
+the port is now unnecessary because now the function takes a `CNetAddr`
+argument. It has no access to the port.
+
+* wallet, log: reduce unconditional logging during load
+
+The removed statements were logged up to two or three times for each loaded
+wallet. The SQLite version only needs to be logged once.
+The full wallet path is dropped, since the existing unconditional
+logging while loading wallets is sufficient (also reduces anonymization
+efforts in case of sharing logs).
+
+Co-authored-by: Martin Zumsande <mzumsande@gmail.com>
+
+* ci: use latest versions of lint deps
+
+Some of the versions used here are > 2 years old. i.e mypy. Use the
+latest avilable versions, except for LIEF, which is generally changed
+with Guix.
+
+* fuzz: don't bypass_limits for most mempool harnesses
+
+Using bypass_limits=true is essentially fuzzing part of a
+reorg only, and results in TRUC invariants unable to be
+checked. Remove most instances of bypassing limits, leaving
+one harness able to do so.
+
+* Mempool: Do not enforce TRUC checks on reorg
+
+Not enforcing TRUC topology on reorg was the intended
+behavior, but the appropriate bypass argument was not
+checked.
+
+This mistake means we could potentially invalidate a long
+chain of perfectly incentive-compatible transactions that
+were made historically, including subsequent non-TRUC
+transactions, all of which may have been very high feerate.
+
+Lastly, it wastes CPU cycles doing topology checks since
+this behavior cannot actually enforce the topology in
+general for the reorg setting.
+
+* test: add more TRUC reorg coverge
+
+* depends: Fix `$(package)_fetched` target
+
+Ensure the download timestamp is created only after a successful
+download.
+
+* depends: Drop redundant check for downloaded file
+
+The `fetch_file` commands are invoked for the `$($(package)_fetched)`
+target, so the existence of the download stamp has already been tested.
+
+* ci: expose all ACTIONS_* vars
+
+When using `docker buildx build` in conjunction with the `gha` backend
+cache type, it's important to specify the URL and TOKEN needed to
+authenticate.
+
+On Cirrus runners this is working with only `ACTIONS_CACHE_URL` and
+`ACTIONS_RUNTIME_TOKEN`, but this is not enough for the GitHub backend.
+
+Fix this by exporting all `ACTIONS_*` variables.
+
+This fixes cache restore/save on forks or where GH-hosted runners are
+being used.
+
+* depends: Use hash instead of file name for package download stamp
+
+The package version is still included for convenience.
+
+* depends: Update URL for `qrencode` package source tarball
+
+The https://fukuchi.org/ homepage no longer links to the source tarball,
+and previously available files appear to have been removed. The homepage
+now instructs users to download source tarballs from the GitHub releases
+page instead.
+
+The diff between the source trees is immaterial.
+
+* p2p: Use different inbound inv timer per network
+
+Currently nodes schedule their invs to all inbound peers at the same time.
+It is trivial to make use this timing pattern for fingerprinting
+identities on different networks. Using a separate timers for each network will
+make the fingerprinting harder.
+
+* pubkey: Return tweaks from BIP32 derivation
+
+MuSig2 needs the BIP32 derivation tweaks in order to sign with a key
+derived from the aggregate pubkey.
+
+* sign: Include taproot output key's KeyOriginInfo in sigdata
+
+* Add MuSig2SecNonce class for secure allocation of musig nonces
+
+* signingprovider: Add musig2 secnonces
+
+Adds GetMuSig2SecNonces which returns secp256k1_musig_secnonce*, and
+DeleteMuSig2Session which removes the MuSig2 secnonce from wherever it
+was retrieved. FlatSigningProvider stores it as a pointer to a map of
+session id to secnonce so that deletion will actually delete from the
+object that actually owns the secnonces.
+
+The session id is just a unique identifier for the caller to determine
+what secnonces have been created.
+
+* psbt: MuSig2 data in Fill/FromSignatureData
+
+* musig: Add MuSig2AggregatePubkeys variant that validates the aggregate
+
+A common pattern that MuSig2 functions will use is to aggregate the
+pubkeys to get the keyagg_cache and then validate the aggregated pubkey
+against a provided aggregate pubkey. A variant of MuSig2AggregatePubkeys
+is added which does that.
+
+The functionality of GetMuSig2KeyAggCache and GetCPubKeyFromMuSig2KeyAggCache
+are included in MuSig2AggregatePubkeys (and used internally) so there is
+no expectation that callers will need these so they are made static.
+
+* sign: Add CreateMuSig2Nonce
+
+* sign: Add CreateMuSig2PartialSig
+
+* sign: Add CreateMuSig2AggregateSig
+
+* sign: Create MuSig2 signatures for known MuSig2 aggregate keys
+
+When creating Taproot signatures, if the key being signed for is known
+to be a MuSig2 aggregate key, do the MuSig2 signing algorithms.
+
+First try to create the aggregate signature. This will fail if there are
+not enough partial signatures or public nonces. If it does fail, try to
+create a partial signature with all participant keys. This will fail for
+those keys that we do not have the private keys for, and if there are
+not enough public nonces. Lastly, if the partial signatures could not be
+created, add our own public nonces for the private keys that we know, if
+they do not yet exist.
+
+* wallet: Keep secnonces in DescriptorScriptPubKeyMan
+
+* test: Test MuSig2 in the wallet
+
+* test: increase timeout in p2p_leak_tx.py
+
+With a low but not negligible probability in the order
+of 10^-6 the exponential timer NextInvToInBounds can lead
+to an interval >60s, making the test fail.
+Also uses mocktime to speed up the test and fixes a
+non-matching on_inv override.
+
+Co-authored-by: Vasil Dimov <vd@FreeBSD.org>
+
+* test: fix (w)txid confusion in p2p_leak_tx.py
+
+Before, we'd send a MSG_TX with a wtxid in it, which
+would always result in a notfound answer
+
+* test: make notfound_on_unannounced more reliable
+
+By using mocktime, we will always hit both the notfound
+branch and the tx sent branch.
+The previous version didn't achieve that due to timing
+issues.
+
+Co-authored-by: Martin Zumsande <mzumsande@gmail.com>
+
+* ci: Remove bash -c from cmake invocation using eval
+
+* Drop support for EOL macOS 13
+
+* fuzz: Drop unused workaround after Apple-Clang bump
+
+* net: avoid recursive m_nodes_mutex lock in DisconnectNode()
+
+Have `CConnman::DisconnectNode()` iterate `m_nodes` itself instead of
+using `FindNode()`. This avoids recursive mutex lock and drops the only
+caller of `FindNode()` which used the return value for something else
+than a boolean found/notfound.
+
+* net: change FindNode() to not return a node and rename it
+
+All callers of `CConnman::FindNode()` use its return value `CNode*` only
+as a boolean null/notnull. So change that method to return `bool`.
+
+This removes the dangerous pattern of handling a `CNode` object (the
+return value of `FindNode()`) without holding `CConnman::m_nodes_mutex`
+and without having that object's reference count incremented for the
+duration of the usage.
+
+Also rename the method to better describe what it does.
+
+* doc: clarify peer address in getpeerinfo and addnode RPC help
+
+The returned value in `getpeerinfo/addr` could be a hostname as well as
+an IP address and the `:port` part could be missing. It is displayed
+from `CNode::m_addr_name` which could have been set from RPC `addnode`
+where the argument is allowed to be a hostname and an optional port.
+
+* test: add assumevalid scenarios scaffold
+
+Increase the test to 6 nodes and add flows for baseline, deep anchor, and too-recent cases, plus scaffolding for off-best-header, not-in-assumevalid,
+and reindex gates.
+Assertions are minimal here; follow-ups add reason checks.
+
+Co-authored-by: Hodlinator <172445034+hodlinator@users.noreply.github.com>
+
+* validation: log initial script verification state
+
+Replaced `atomic<bool>` with `std::optional<bool>` (logged once on first observation). Safe because `ConnectBlock` holds `cs_main`.\
+After this change, the state is logged before the very first `UpdateTip` line.
+
+Co-authored-by: Eunovo <eunovo9@gmail.com>
+Co-authored-by: Hodlinator <172445034+hodlinator@users.noreply.github.com>
+Co-authored-by: w0xlt <woltx@protonmail.com>
+
+* refactor: untangle assumevalid decision branches
+
+Flatten nested conditionals into a linear gating sequence for readability and precise logging. No functional change, TODOs are addressed in next commit
+
+* log: separate script verification reasons
+
+Replace `fScriptChecks` with `script_check_reason` and log the precise reason when checks are enabled; log a plain "Disabling" when they are skipped.
+Adjust the functional test to assert the new reason strings.
+
+Co-authored-by: w0xlt <woltx@protonmail.com>
+Co-authored-by: Eunovo <eunovo9@gmail.com>
+Co-authored-by: Hodlinator <172445034+hodlinator@users.noreply.github.com>
+Co-authored-by: TheCharlatan <seb.kung@gmail.com>
+Co-authored-by: Andrew Toth <andrewstoth@gmail.com>
+
+* log: split assumevalid ancestry-failure-reason message
+
+When the assumevalid ancestry check fails, log a precise reason:
+- "block height above assumevalid height" if the block is above the assumevalid block (the default reason)
+- "block not in of assumevalid chain" otherwise
+
+The new split was added under the existing condition to simplify conceptually that the two cases are related.
+It could still be useful to know when the block is just above the assumevalid block or when it's not even on the same chain.
+
+Update the functional test to assert the new reason strings. No behavior change.
+
+Co-authored-by: Hodlinator <172445034+hodlinator@users.noreply.github.com>
+
+* net: support overriding the proxy selection in ConnectNode()
+
+Normally `ConnectNode()` would choose whether to use a proxy and which
+one. Make it possible to override this from the callers and same for
+`OpenNetworkConnection()` - pass down the proxy to `ConnectNode()`.
+
+Document both functions.
+
+This is useful if we want to open connections to IPv4 or IPv6 peers
+through the Tor SOCKS5 proxy.
+
+Also have `OpenNetworkConnection()` return whether the connection
+succeeded or not. This can be used when the caller needs to keep track
+of how many (successful) connections were opened.
+
+* rpc: refactor: use string_view in Arg/MaybeArg
+
+Modernizes interface by not forcing users to deal with raw pointers,
+without adding copying overhead. Generalizes the logic of whether
+we return by value or by optional/pointer.
+
+In cases where functions take a `const std::string&` and it would
+be too much work to update them, a string copy is made (which was
+already happening anyway).
+
+* refactor: increase string_view usage
+
+Update select functions that take a const std::string& to take a
+std::string_view instead. In a next commit, this allows us to use
+the {Arg,MaybeArg}<std::string_view> helper.
+
+* rpc: refactor: use more (Maybe)Arg<std::string_view>
+
+Use the {Arg,MaybeArg}<std::string_view> helper in all places where
+it is a trivial change. In many places, this simplifies the logic
+and reduces duplication of default values.
+
+* ci: use a more generic way of finding mt.exe
+
+This sets up a vs developer command prompt and should hopefully should
+be more resilient to upstream changes
+
+Co-authored-by: David Gumberg <davidzgumberg@gmail.com>
+
+* ci: Check windows manifests for all executables
+
+The other executables have manifests and these should be checked in
+addition to bitcoind. Skipping fuzz.exe, bench_bitcoin.exe and
+test_bitcoin-qt.exe as they do not have manifests.
+
+* tests: add unit tests for CBlockIndex::GetAncestor and LastCommonAncestor
+
+* chain: make use of pskip in LastCommonAncestor (optimization)
+
+By using the pskip pointer, which regularly allows jumping back much faster
+than pprev, the forking point between two CBlockIndex entries can be found
+much faster.
+
+A simulation shows that no more than 136 steps are needed to jump anywhere
+within the first 2^20 block heights, and on average 65 jumps for uniform
+forking points around that height.
+
+* test: addrman: check isTerrible when time is more than 10min in the future
+
+* Fix windows libc++ fs::path fstream compile errors
+
+As reported by hebasto in https://github.com/bitcoin/bitcoin/issues/33545,
+newer libc++ versions implementing https://wg21.link/lwg3430 will no longer
+implicitly convert `fs::path` objects to `std::filesystem::path` objects when
+constructing `std::ifstream` and `std::ofstream` types.
+
+This is not a problem in Unix systems since `fs::path` objects use
+`std::string` as their native string type, but it causes compile errors on
+Windows which use `std::wstring` as their string type, since `fstream`s can't
+be constructed from `wstring`s.
+
+Fix the windows libc++ compile errors by adding a new `fs::path::std_path()`
+method and using it construct `fstream`s more portably.
+
+Additionally, delete `fs::path`'s implicit `native_string` conversion so these
+errors will not go undetected in the future, even though there is not currently
+a CI job testing Windows libc++ builds.
+
+* Simplify fs::path by dropping filename() and make_preferred() overloads
+
+These overloads were needed to allow passing `fs::path` objects directly to
+libstdc++'s `fstream` constructors, but after the previous commit, there is no
+longer any remaining code that does pass `fs::path` objects to `fstream`
+constructors. Writing new code which does this is also discouraged because the
+standard has been updated in https://wg21.link/lwg3430 to disallow it.
+
+Dropping these also means its no longer possible to pass `fs::path` arguments
+directly to `fstream::open` in libstdc++, which is somewhat unfortunate but not
+a big loss because it is already not possible to pass them to the constructor.
+So this commit updates `fstream::open` calls.
+
+Additionally, this change required updates to src/bitcoin.cpp since it was
+relying on the overloaded filename() method.
+
+* ci: Use native platform for win-cross task
+
+* Squashed 'src/ipc/libmultiprocess/' changes from 47d79db8a552..a4f929696490
+
+a4f929696490 Merge bitcoin-core/libmultiprocess#224: doc: fix typos
+f4344ae87da0 Merge bitcoin-core/libmultiprocess#222: test, ci: Fix threadsanitizer errors in mptest
+1434642b3804 doc: fix typos
+73d22ba2e930 test: Fix tsan race in thread busy test
+b74e1bba014d ci: Use tsan-instrumented cap'n proto in sanitizers job
+c332774409ad test: Fix failing exception check in new thread busy test
+ca3c05d56709 test: Use KJ_LOG instead of std::cout for logging
+7eb1da120ab6 ci: Use tsan-instrumented libcxx in sanitizers job
+ec86e4336e98 Merge bitcoin-core/libmultiprocess#220: Add log levels and advertise them to users via logging callback
+515ce93ad349 Logging: Pass LogData struct to logging callback
+213574ccc43d Logging: reclassify remaining log messages
+e4de0412b430 Logging: Break out expensive log messages and classify them as Trace
+408874a78fdc Logging: Use new logging macros
+67b092d835cd Logging: Disable logging if messsage level is less than the requested level
+d0a1ba7ebf21 Logging: add log levels to mirror Core's
+463a8296d188 Logging: Disable moving or copying Logger
+83a2e10c0b03 Logging: Add an EventLoop constructor to allow for user-specified log options
+58cf47a7fc8c Merge bitcoin-core/libmultiprocess#221: test default PassField impl handles output parameters
+db03a663f514 Merge bitcoin-core/libmultiprocess#214: Fix crash on simultaneous IPC calls using the same thread
+afcc40b0f1e8 Merge bitcoin-core/libmultiprocess#213: util+doc: Clearer errors when attempting to run examples + polished docs
+6db669628387 test In|Out parameter
+29cf2ada75ea test default PassField impl handles output parameters
+1238170f68e8 test: simultaneous IPC calls using same thread
+eb069ab75d83 Fix crash on simultaneous IPC calls using the same thread
+ec03a9639ab5 doc: Precision and typos
+2b4348193551 doc: Where possible, remove links to ryanofsky/bitcoin/
+286fe469c9c9 util: Add helpful error message when failing to execute file
+
+git-subtree-dir: src/ipc/libmultiprocess
+git-subtree-split: a4f92969649018ca70f949a09148bccfeaecd99a
+
+* doc: how to update a subtree
+
+* ci: add libcpp hardening flags to macOS fuzz job
+
+Follows up to
+https://github.com/bitcoin/bitcoin/pull/33425#issuecomment-3323149107.
+
+* ci: Refactor get_previous_releases step in win-test-cross task
+
+This refactor does not change behavior, but allows the step to be
+re-used in other tasks, such as a mac-test-cross task
+
+* ci: Add macOS cross task for arm64
+
+* Revert "depends: Use hash instead of file name for package download stamp"
+
+This reverts commit 6de80512632afe612a3427463c94ac51f90f5203.
+
+* Revert "depends: Update URL for `qrencode` package source tarball"
+
+This reverts commit 93a70a42d30fa2f9404b76d5bbdb5ea316fc1032.
+
+* depends: Use $(package)_file_name when downloading from the fallback
+
+* ci: Properly include $FILE_ENV in DEPENDS_HASH
+
+$FILE_ENV has a full relative path already, prepending with ci/test/
+results in a non-existent path which means that DEPENDS_HASH was not
+actually committing to the test's environment file.
+
+* Update ci.yml
+
+* refactor: Construct g_verify_flag_names on first use
+
+* doc: bump the template macOS version
+
+It makes more sense to have a higher OS version than one that is not
+supported
+
+* multiprocess: update multiprocess EventLoop construction to use options
+
+This uses the constructors recently added upstream.
+
+* multiprocess: align our logging with libmultiprocess's
+
+Without this change, logging (even if unused) may account for a
+substantial portion of bitcoin-node's and/or client's runtime cpu usage, due
+to libmultiprocess's expensive message serialization.
+
+This (along with some recent upstream changes) avoids the overhead by opting
+out of log handling for messages that we're not interested in.
+
+Info, Warning, and Error are logged unconditionally to match our behavior
+elsewhere. See BCLog::Logger::GetCategoryLogLevel .
+
+* doc: archive release notes for v30.0
+
+* txgraph: Make level of Cluster implicit (optimization)
+
+This reduces per-Cluster memory usage by making Clusters not aware of their
+own level. Instead, track it either in calling code, or infer it based on
+the transactions in them.
+
+* txgraph: move some sanity checks from Cluster to TxGraphImpl (refactor)
+
+* txgraph: avoid holes in DepGraph positions (mem optimization)
+
+* depgraph: add memory usage control (feature)
+
+Co-Authored-By: Lőrinc <pap.lorinc@gmail.com>
+
+* txgraph: keep data structures compact (mem optimization)
+
+* txgraph: keep track of Cluster memory usage (preparation)
+
+* txgraph: expose memory usage estimate function (feature)
+
+* txgraph: avoid accessing other Cluster internals (refactor)
+
+This adds 4 functions to Cluster to help implement Merge() and Split() without
+needing access to the internals of the other Cluster. This is a preparation for
+a follow-up that will make Clusters a virtual class whose internals are abstracted
+away.
+
+* txgraph: make Cluster an abstract class (refactor)
+
+* txgraph: comment fixes (doc fix)
+
+* txgraph: abstract out creation of empty Clusters (refactor)
+
+* txgraph: give Clusters a range of intended tx counts (preparation)
+
+* txgraph: add SingletonClusterImpl (mem optimization)
+
+This adds a specialized Cluster implementation for singleton clusters, saving
+a significant amount of memory by avoiding the need for m_depgraph, m_mapping,
+and m_linearization, and their overheads.
+
+* refactor: assert newly-created parent cache entry has zero memory usage
+
+During `BatchWrite`, the parent entry is created under a guard that guarantees insertion, so the new `Coin` is default-constructed and empty.
+Assert this invariant to document why there is no `cachedCoinsUsage` decrement before the assignment at this site.
+
+Co-authored-by: Andrew Toth <andrewstoth@gmail.com>
+
+* refactor: remove redundant usage tracking from `CoinsViewCacheCursor`
+
+When a coin is spent via `SpendCoin()`, `cachedCoinsUsage` is already decremented and the coin's `scriptPubKey` is cleared, so `DynamicMemoryUsage()` is `0`.
+
+`CoinsViewCacheCursor::NextAndMaybeErase()` was subtracting usage again when erasing spent entries.
+Replace it with an assert that documents spent coins have zero dynamic memory usage by the time the cursor encounters them.
+
+Remove the now-unnecessary `usage` reference from the cursor's constructor and member variables.
+
+* coins: fix `cachedCoinsUsage` accounting to prevent underflow
+
+Move the `cachedCoinsUsage` subtract in `AddCoin()` to after the `possible_overwrite` check.
+Previously a throw before assignment decremented the counter without changing the entry, which corrupted accounting and later underflowed.
+
+In `Flush()`, reset `cachedCoinsUsage` to `0` only when `BatchWrite()` succeeds and `cacheCoins` is actually cleared. In production `BatchWrite()` returns `true`, so this mostly affects tests. On failure, leave the counter unchanged to keep it in sync with the cache.
+
+The existing `Flush()` workaround in fuzzing was also removed now that the source of the problem was fixed, so the fuzzer no longer needs `coins_view_cache.Flush()` to realign `cachedCoinsUsage` after an exception.
+Replace the prior `expected_code_path` tracking with direct assertions. The role of the variable was to verify that code execution follows only expected paths, either successful addition, or if it's an exception, the message is verified and checked that overwrite was disallowed.
+
+With these changes the counter stays consistent across success and exception paths, so we can finally remove the `UBSan` suppressions for `CCoinsViewCache` that were masking the issue.
+
+Included a unit test as well, attempting to add a different coin to the same outpoint without allowing overwrites and make sure it throws.
+We use `SelfTest()` to validates accounting, and check that the cache remains usable.
+
+Co-authored-by: Ryan Ofsky <ryan@ofsky.org>
+Co-authored-by: w0xlt <woltx@protonmail.com>
+
+* coins: only adjust `cachedCoinsUsage` on `EmplaceCoinInternalDANGER` insert
+
+`EmplaceCoinInternalDANGER()` incremented `cachedCoinsUsage` even when `try_emplace` did not insert (duplicate key), inflating the counter.
+This is mostly reachable in tests today since `AssumeUTXO` does not overwrite.
+
+Increment only on successful insert, and capture `coin.DynamicMemoryUsage()` before the move so accounting uses the correct value.
+
+Fuzz: add an `EmplaceCoinInternalDANGER` path to exercise insert-only accounting.
+Unit test: emplace two different coins at the same outpoint (with different `DynamicMemoryUsage()`), verify `SelfTest()` passes and `AccessCoin(outpoint)` returns the first coin.
+
+Co-authored-by: Andrew Toth <andrewstoth@gmail.com>
+Co-authored-by: w0xlt <woltx@protonmail.com>
+
+* doc: archive release notes for v29.2
+
+* miner: fix empty mempool case for waitNext()
+
+Block template fees are calculated by looping over new_tmpl->vTxFees
+and return (early) once the fee_threshold is exceeded.
+
+This left an edge case when the mempool is empty, which this commit
+fixes and adds a test for. It does so by using std::accumulate instead
+of manual loops.
+
+Also update interface_ipc.py to account for the new behavior.
+
+Co-authored-by: Raimo33 <claudio.raimondi@protonmail.com>
+
+* randomenv: Fix MinGW dllimport warning for `environ`
+
+Extends 7703884 to guard environ declaration on all Windows builds, not just MSVC.
+In the mingw-w64 headers (used by llvm-mingw), environ is defined as a macro which expands through _environ to (* __p__environ()), a call to a dllimport function, causing the same inconsistent linkage warning as MSVC.
+
+Use WIN32 instead of _MSC_VER to match the platform-specific guards already used throughout the file.
+
+The warning occurs with llvm-mingw (both UCRT and MSVCRT variants as tested by Hebasto), but not with the mingw-w64 toolchain currently used in CI (as mentioned by fanquake).
+
+Co-authored-by: Hennadii Stepanov <32963518+hebasto@users.noreply.github.com>
+
+* test: change log rate limit version gate from 299900 to 290100
+
+* TxGraph: change m_excluded_clusters
+
+Change BlockBuilderImpl's m_excluded_clusters to unordered
+set since ordering is not used.
+
+Change the set to a set of sequence numbers for a modest
+stability increase under fuzz testing.
+
+* test: P2SH sig ops are only counted with `SCRIPT_VERIFY_P2SH` flag
+
+* Squashed 'src/secp256k1/' changes from b9313c6e1a..d543c0d917
+
+d543c0d917 Merge bitcoin-core/secp256k1#1734: Introduce (mini) unit test framework
+f44c1ebd96 Merge bitcoin-core/secp256k1#1719: ci: DRY workflow using anchors
+a44a339384 Merge bitcoin-core/secp256k1#1750: ci: Use clang-snapshot in "MSan" job
+15d014804e ci: Drop default for `inputs.command` in `run-in-docker-action`
+1decc49a1f ci: Use YAML anchor and aliases for repeated "CI script" steps
+dff1bc107d ci, refactor: Generalize use of `matrix.configuration.env_vars`
+4b644da199 ci: Use YAML anchor and aliases for repeated "Print logs" steps
+a889cd93df ci: Bump `actions/checkout` version
+574c2f3080 ci: Use YAML anchor and aliases for repeated "Checkout" steps
+53585f93b7 ci: Use clang-snapshot in "MSan" job
+6894c964f3 Fix Clang 21+ `-Wuninitialized-const-pointer` warning when using MSan
+2b7337f63a Merge bitcoin-core/secp256k1#1756: ci: Fix image caching and apply other improvements
+f163c35897 ci: Set `DEBIAN_FRONTEND=noninteractive`
+70ae177ca0 ci: Bump `docker/build-push-action` version
+b2a95a420f ci: Drop `tags` input for `docker/build-push-action`
+122014edb3 ci: Add `scope` parameter to `cache-{to,from}` options
+2f4546ce56 test: add --log option to display tests execution
+95b9953ea4 test: Add option to display all available tests
+953f7b0088 test: support running specific tests/modules targets
+0302c1a3d7 test: add --help for command-line options
+9ec3bfe22d test: adapt modules to the new test infrastructure
+48789dafc2 test: introduce (mini) unit test framework
+baa265429f Merge bitcoin-core/secp256k1#1727: docs: Clarify that callback can be called more than once
+4d90585fea docs: Improve API docs of _context_set_illegal_callback
+895f53d1cf docs: Clarify that callback can be called more than once
+de6af6ae35 Merge bitcoin-core/secp256k1#1748: bench: improve context creation in ECDH benchmark
+5817885153 Merge bitcoin-core/secp256k1#1749: build: Fix warnings in x86_64 assembly check
+ab560078aa build: Fix warnings in x86_64 assembly check
+10dab907e7 Merge bitcoin-core/secp256k1#1741: doc: clarify API doc of `secp256k1_ecdsa_recover` return value
+dfe284ed2d bench: improve context creation in ECDH benchmark
+7321bdf27b doc: clarify API doc of `secp256k1_ecdsa_recover` return value
+b475654302 Merge bitcoin-core/secp256k1#1745: test: introduce group order byte-array constant for deduplication
+9cce703863 refactor: move 'gettime_i64()' to tests_common.h
+0c91c56041 test: introduce group order byte-array constant for deduplication
+88be4e8d86 Merge bitcoin-core/secp256k1#1735: musig: Invalidate secnonce in secp256k1_musig_partial_sign
+36e76952cb Merge bitcoin-core/secp256k1#1738: check-abi: remove support for obsolete CMake library output location (src/libsecp256k1.so)
+399b582a5f Split memclear into two versions
+4985ac0f89 Merge bitcoin-core/secp256k1#1737: doc: mention ctx requirement for `_ellswift_create` (not secp256k1_context_static)
+7ebaa134a7 check-abi: remove support for obsolete CMake library output location (src/libsecp256k1.so)
+806de38bfc doc: mention ctx requirement for `_ellswift_create` (not secp256k1_context_static)
+03fb60ad2e Merge bitcoin-core/secp256k1#1681: doc: Recommend clang-cl when building on Windows
+d93380fb35 Merge bitcoin-core/secp256k1#1731: schnorrsig: Securely clear buf containing k or its negation
+8113671f80 Merge bitcoin-core/secp256k1#1729: hash: Use size_t instead of int for RFC6979 outlen copy
+325d65a8cf Rename and clear var containing k or -k
+960ba5f9c6 Use size_t instead of int for RFC6979 outlen copy
+737912430d ci: Add more tests for clang-cl
+7379a5bed3 doc: Recommend clang-cl when building on Windows
+f36afb8b3d Merge bitcoin-core/secp256k1#1725: tests: refactor tagged hash verification
+5153cf1c91 tests: refactor tagged hash tests
+d2dcf52091 Merge bitcoin-core/secp256k1#1726: docs: fix broken link to Tromer's cache.pdf paper
+489a43d1bf docs: fix broken link to eprint cache.pdf paper
+d599714147 Merge bitcoin-core/secp256k1#1722: docs: Exclude modules' `bench_impl.h` headers from coverage report
+0458def51e doc: Add `--gcov-ignore-parse-errors=all` option to `gcovr` invocations
+1aecce5936 doc: Add `--merge-mode-functions=separate` option to `gcovr` invocations
+106a7cbf41 doc: Exclude modules' `bench_impl.h` headers from coverage report
+a9e955d3ea autotools, docs: Adjust help string for `--enable-coverage` option
+e523e4f90e Merge bitcoin-core/secp256k1#1720: chore(ci): Fix typo in Dockerfile comment
+24ba8ff168 chore(ci): Fix typo in Dockerfile comment
+74b8068c5d Merge bitcoin-core/secp256k1#1717: test: update wycheproof test vectors
+c25c3c8a88 test: update wycheproof test vectors
+20e3b44746 Merge bitcoin-core/secp256k1#1688: cmake: Avoid contaminating parent project's cache with `BUILD_SHARED_LIBS`
+2c076d907a Merge bitcoin-core/secp256k1#1711: tests: update Wycheproof
+7b07b22957 cmake: Avoid contaminating parent project's cache with BUILD_SHARED_LIBS
+5433648ca0 Fix typos and spellings
+9ea54c69b7 tests: update Wycheproof files
+
+git-subtree-dir: src/secp256k1
+git-subtree-split: d543c0d917a76a201578948701cc30ef336e0fe6
+
+* test: Move get_binary_paths and Binaries to util.py
+
+Can be reviewed with the git options
+--color-moved=dimmed-zebra --color-moved-ws=ignore-all-space
+
+* test: Move export_env_build_path to util.py
+
+* Squashed 'src/leveldb/' changes from aba469ad6a..cad64b151d
+
+cad64b151d Merge bitcoin-core/leveldb-subtree#57: doc: fix typos
+157ed16be9 doc: fix typos
+
+git-subtree-dir: src/leveldb
+git-subtree-split: cad64b151dabe9ffe9771a54d7c9dbfb3355cefb
+
+* doc: archive release notes for v28.3
+
+* [doc] correct topology requirements in submitpackage helptext
+
+* build: Move CMAKE_SKIP_INSTALL_RPATH from CMake to Guix script
+
+Remove CMAKE_SKIP_INSTALL_RPATH from CMakeLists.txt and add CMAKE_SKIP_RPATH to the Guix build script. This keeps build-environment-specific settings in the build scripts rather than hardcoded in the CMake configuration.
+
+* ci: Drop libFuzzer from msan fuzz task
+
+* ci: Remove unused MAYBE_CPUSET
+
+The option is currently unused. If it is used again in the future, it
+could trivially be added back.
+
+Also, the logic is just a single undocumented python command one-liner.
+
+So remove it for now.
+
+* ci: Move buildx command to python script
+
+This has a few benefits:
+
+* The shellcheck SC2086 warning is disabled for the whole command, but
+  is only needed for the DOCKER_BUILD_CACHE_ARG env var.  So in Python,
+  only pass this one env var to shlex.split() for proper word splitting.
+* Future logic improvements can be implemented in Python.
+
+The comments are moved, which can be checked via the git options:
+--color-moved=dimmed-zebra --color-moved-ws=ignore-all-space
+
+* ci: Only write docker build images to Cirrus cache
+
+Other cache providers offer too little space for this to be useful.
+
+* test: Use unassigned p2p_port instead of hardcoded 60000 in p2p_i2p_ports.py
+
+* ci: Doc ASLR workaround for sanitizer tasks
+
+* ci: add Valgrind fuzz
+
+* test: set number of RPC server threads to 2
+
+The default `-rpcthreads` value spawns 16 HTTP server threads for each node.
+Running the functional test suite with default `rpcthreads` can exhaust file
+descriptors or hit other resource limits very easily.
+Moreover, having 16 threads is unnecessary since they are mostly idle. We
+run RPC calls on a single RPC connection and wait for it result synchronously.
+There is (almost) never two RPC calls occurring concurrently.
+Because of this, the threads are mostly idle, so we can safely limit the number
+of them to two.
+
+* test: Update BIP324 test vectors
+
+based on https://github.com/bitcoin/bips/pull/2016
+
+* Delete .github/workflows/ci.yml
+
+---------
+
+Co-authored-by: Ava Chow <github@achow101.com>
+Co-authored-by: merge-script <fanquake@gmail.com>
+Co-authored-by: Matthew Zipkin <pinheadmz@pm.me>
+Co-authored-by: Hennadii Stepanov <32963518+hebasto@users.noreply.github.com>
+Co-authored-by: merge-script <gloriajzhao@gmail.com>
+Co-authored-by: Martin Zumsande <mzumsande@gmail.com>
+Co-authored-by: Vasil Dimov <vd@FreeBSD.org>
+Co-authored-by: Sebastian Falbesoner <sebastian.falbesoner@gmail.com>
+Co-authored-by: Ryan Ofsky <ryan@ofsky.org>
+Co-authored-by: Lőrinc <pap.lorinc@gmail.com>
+Co-authored-by: stickies-v <stickies-v@protonmail.com>
+Co-authored-by: Hodlinator <172445034+hodlinator@users.noreply.github.com>
+Co-authored-by: w0xlt <woltx@protonmail.com>
+Co-authored-by: John Moffett <john.moff@gmail.com>
+Co-authored-by: Daniel Pfeifer <daniel@pfeifer-mail.de>
+Co-authored-by: marcofleon <marleo23@proton.me>
+Co-authored-by: Sjors Provoost <sjors@sprovoost.nl>
+Co-authored-by: Anthony Towns <aj@erisian.com.au>
+Co-authored-by: MarcoFalke <*~=`'#}+{/-|&$^_@721217.xyz>
+Co-authored-by: ismaelsadeeq <abubakarsadiqismail@proton.me>
+Co-authored-by: Max Edwards <youwontforgetthis@gmail.com>
+Co-authored-by: David Gumberg <davidzgumberg@gmail.com>
+Co-authored-by: amisha <amishhhaaaa@gmail.com>
+Co-authored-by: Andrew Toth <andrewstoth@gmail.com>
+Co-authored-by: maflcko <6399679+maflcko@users.noreply.github.com>
+Co-authored-by: furszy <matiasfurszyfer@protonmail.com>
+Co-authored-by: Greg Sanders <gsanders87@gmail.com>
+Co-authored-by: willcl-ark <will@256k1.dev>
+Co-authored-by: Brandon Odiwuor <brandon.odiwuor@gmail.com>
+Co-authored-by: Eunovo <eunovo9@gmail.com>
+Co-authored-by: TheCharlatan <seb.kung@gmail.com>
+Co-authored-by: Pieter Wuille <pieter@wuille.net>
+Co-authored-by: brunoerg <brunoely.gc@gmail.com>
+Co-authored-by: Coder <161350311+MamunC0der@users.noreply.github.com>
+Co-authored-by: kevkevinpal <oapallikunnel@gmail.com>
+Co-authored-by: Cory Fields <cory-nospam-@coryfields.com>
+Co-authored-by: Raimo33 <claudio.raimondi@protonmail.com>
+Co-authored-by: Eugene Siegel <elzeigel@gmail.com>
+Co-authored-by: Henry Romp <151henry151@gmail.com>
+Co-authored-by: Tim Ruffing <me@real-or-random.org>
