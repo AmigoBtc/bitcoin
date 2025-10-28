@@ -1,7 +1,7 @@
 # Security Policy
-
+3.0.3
 ## Supported Versions
-
+3.7 
 See our website for versions of Bitcoin Core that are currently supported with
 security updates: https://bitcoincore.org/en/lifecycle/#schedule
 
